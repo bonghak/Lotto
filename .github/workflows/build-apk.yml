@@ -25,10 +25,14 @@ jobs:
           distribution: temurin
           java-version: 21        # Capacitor 8 / Android Gradle Plugin 8.13 요구사항
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Android SDK 구성요소 설치
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      # 실행 환경(ubuntu-latest)에 Android SDK가 이미 설치되어 있어 별도 설치 액션은 쓰지 않습니다.
+      - name: Android SDK 라이선스 동의 + 구성요소 확인
+        run: |
+          SDKM=$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --list_installed | grep -E "platforms;|build-tools;" || true
+          # 없을 때만 설치(이미 있으면 그대로 통과). 실패해도 Gradle이 필요한 것을 자동으로 받습니다.
+          "$SDKM" "platforms;android-36" "build-tools;36.0.0" || echo "::warning::sdkmanager 추가 설치 실패 - 기본 설치본으로 계속 진행합니다."
 
       - name: 의존성 설치
         run: npm install
@@ -57,7 +61,7 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             ./gradlew assembleRelease
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            BT="$ANDROID_HOME/build-tools/36.0.0"
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
             "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
             "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" \
               --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
