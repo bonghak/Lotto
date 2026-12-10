@@ -1,0 +1,20 @@
+{
+  "name": "lotto645-family",
+  "version": "1.0.0",
+  "private": true,
+  "description": "로또 6/45 번호 분석기 (재미용)",
+  "scripts": {
+    "data": "python3 build_data.py",
+    "android:add": "cap add android",
+    "android:assets": "capacitor-assets generate --android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.0.0"
+  }
+}

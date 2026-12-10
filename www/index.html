@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>로또 6/45 번호 분석기 (프로토타입)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a44">
+<link rel="manifest" href="lotto-manifest.json">
+<link rel="icon" href="lotto-icon.svg" type="image/svg+xml">
+<meta name="description" content="한국 로또 6/45 최근 10년 당첨번호 통계와 재미용 번호 생성기">
+<link rel="stylesheet" href="app.css?v=4">
+</head>
+<body>
+
+<header>
+  <h1>🎱 로또 6/45 번호 분석기</h1>
+  <div class="tag" id="dataInfo"></div>
+</header>
+
+<nav>
+  <button id="navPick" class="on"><i>🎯</i>추천</button>
+  <button id="navStats"><i>📊</i>통계</button>
+</nav>
+
+<div class="wrap">
+  <!-- 공통: 분석 기간 -->
+  <div class="card">
+    <h2>분석 기간</h2>
+    <div class="seg" id="periodSeg">
+      <button data-y="10" class="on">10년</button>
+      <button data-y="5">5년</button>
+      <button data-y="3">3년</button>
+      <button data-y="1">1년</button>
+    </div>
+    <label class="opt" style="margin-top:8px">
+      <div>보너스 번호도 포함<small>통계에 본번호 6개와 보너스 번호를 포함합니다. 보너스는 2등 판정에 사용됩니다.</small></div>
+      <input type="checkbox" id="optBonus" checked>
+    </label>
+  </div>
+
+  <!-- 탭 1: 추천 -->
+  <section id="tab-pick">
+    <div class="card">
+      <h2 id="pickTitle">다음 회차 추천 번호</h2>
+      <label class="opt">
+        <div>균형 잡힌 조합만<small>홀짝이 한쪽으로 쏠리거나 합계가 너무 큰/작은 조합 제외</small></div>
+        <input type="checkbox" id="optBalanced" checked>
+      </label>
+      <label class="opt">
+        <div>최근 회차에 더 가중<small>오래된 회차일수록 영향 감소 (반감기 52회 ≈ 1년)</small></div>
+        <input type="checkbox" id="optRecent">
+      </label>
+      <div style="padding:10px 0 2px">
+        <div class="row" style="justify-content:space-between;font-size:14px">
+          <span>많이 나온 번호 선호 강도</span><b id="strengthVal">100%</b>
+        </div>
+        <input type="range" id="strength" min="0" max="100" value="100">
+        <div class="tag">0% = 완전 무작위 · 100% = 출현율에 비례해 뽑기</div>
+      </div>
+      <div class="row" style="margin:10px 0">
+        <div class="seg" id="gamesSeg" style="flex:1">
+          <button data-g="1">1게임</button>
+          <button data-g="5" class="on">5게임</button>
+          <button data-g="10">10게임</button>
+        </div>
+      </div>
+      <button class="big" id="pickBtn">번호 뽑기</button>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <h2>추천 결과 <span class="tag">(공 아래 숫자 = 해당 번호의 과거 출현율)</span></h2>
+      <div id="games"></div>
+      <div class="row" style="margin-top:12px"><button class="ghost" id="copyBtn">번호 복사</button><button class="ghost" id="saveBtn">결과 저장</button></div>
+      <div class="status" id="pickStatus" aria-live="polite"></div>
+    </div>
+
+    <div class="note">
+      ⚠️ <b>재미용입니다.</b> 로또는 매 회차가 독립된 추첨이라, 어떤 6개 조합이든 1등 확률은 똑같이
+      1/8,145,060 입니다. 과거에 많이 나온 번호를 고른다고 당첨 확률이 올라가지 않아요.
+    </div>
+  </section>
+
+  <!-- 탭 2: 통계 -->
+  <section id="tab-stats" class="hidden">
+    <div class="card">
+      <h2>요약</h2>
+      <div class="sum">
+        <div><b id="sumN">-</b><span>분석 회차</span></div>
+        <div><b id="sumExp">-</b><span>이론 기대 출현율</span></div>
+        <div><b id="sumOut">-</b><span>평균에서 크게 벗어난 번호</span></div>
+      </div>
+      <div class="status" id="outNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>번호별 출현율</h2>
+      <div class="seg" id="sortSeg" style="margin-bottom:8px">
+        <button data-s="no" class="on">번호순</button>
+        <button data-s="pct">많이 나온 순</button>
+        <button data-s="gap">오래 안 나온 순</button>
+      </div>
+      <div class="tag" style="margin-bottom:6px">세로선 = 이론 기대값 · 진한 막대 = 기대값 이상</div>
+      <div id="statList"></div>
+    </div>
+
+    <div class="card">
+      <button class="ghost" id="updateBtn">🔄 최신 회차 확인</button>
+      <div class="status" id="updateStatus" aria-live="polite">앱을 열 때 인터넷이 연결되어 있으면 새 회차를 자동으로 확인합니다. 버튼으로 직접 확인할 수도 있고, 받은 회차는 검증 후 이 기기에 저장됩니다.</div>
+    </div>
+    <div class="card">
+      <h2>저장한 조합</h2><div id="savedList" class="status">저장된 조합이 없습니다.</div><button class="ghost" id="clearSavedBtn" style="width:100%;margin-top:8px">저장 조합 삭제</button>
+    </div>
+  </section>
+</div>
+
+
+<script src="app.js?v=4" defer></script>
+</body>
+</html>

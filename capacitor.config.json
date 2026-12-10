@@ -1,0 +1,8 @@
+{
+  "appId": "app.lotto645.family",
+  "appName": "로또 6/45 분석기",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
